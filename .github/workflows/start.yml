@@ -1,5 +1,6 @@
-# A second clock for the weekly run. A push to claude/start-* starts this; it starts the weekly run
-# only on a Thursday, before 13:46 in Lisbon, and only when it was not started that day.
+# A second clock for the weekly run and the stories. A push to claude/start-* starts this. On a
+# Thursday it starts the weekly run, before 13:46 in Lisbon, and only when it was not started that
+# day. Friday to Sunday it starts the stories run, which stops by itself when the day was started.
 # On any other day it only tries the key on a workflow that looks and does nothing.
 name: start
 on:
@@ -29,6 +30,7 @@ jobs:
           test "$code" = 200 || { echo "STOP: GitHub answered $code"; exit 1; }
           started=$(jq -e '[.workflow_runs[] | select(.conclusion != "skipped" and .conclusion != "cancelled")] | length' "$RUNNER_TEMP/answer")
           echo "day $day, time $time, started today: $started"
+          if [ "$day" -ge 5 ]; then press stories.yml '{"ref":"main","inputs":{"really":"true"}}'; echo 'STARTED the story of the day'; exit 0; fi
           if [ "$day" != 4 ]; then press watch.yml '{"ref":"main"}'; echo 'not a Thursday: only the key was tried'; exit 0; fi
           if [ "$started" != 0 ]; then echo 'it was started already'; exit 0; fi
           if [ "$((10#$time))" -gt 1345 ]; then echo 'TOO LATE: it was not started'; exit 1; fi
